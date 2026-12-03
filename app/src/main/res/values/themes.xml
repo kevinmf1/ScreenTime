@@ -1,0 +1,4 @@
+<resources>
+    <!-- Compose draws the UI; this only themes the window before Compose loads. -->
+    <style name="Theme.AutoLockDevice" parent="android:Theme.Material.NoActionBar" />
+</resources>
