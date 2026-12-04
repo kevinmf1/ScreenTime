@@ -1,12 +1,6 @@
 *.iml
 .gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
+/.idea/
 .DS_Store
 /build
 /captures
@@ -14,7 +8,20 @@
 .cxx
 local.properties
 
-# Release signing secrets
+# Local credentials and signing material
+.env
+.env.*
+!.env.example
 keystore.properties
 *.jks
 *.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+
+# Packaged builds and app usage exports
+*.apk
+*.aab
+usage_archive.tsv
+screen-time*.csv
