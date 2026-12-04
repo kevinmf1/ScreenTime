@@ -1,7 +1,9 @@
-package vinz.studio.autolockdevice
+package vinz.studio.autolockdevice.lock
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import vinz.studio.autolockdevice.ui.formatClock
+import vinz.studio.autolockdevice.ui.formatMinutes
 
 class LockStateTest {
     @Test
