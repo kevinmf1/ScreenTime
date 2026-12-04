@@ -22,7 +22,8 @@ class AdminReceiver : DeviceAdminReceiver() {
         if (Commitment.adminState(c) != Commitment.AdminState.READY && !LockState.isLocked(c)) {
             LockState.start(c, Commitment.ADMIN_WAIT / 60_000)
         }
-        return tr("Nonaktifkan lewat aplikasi Auto Lock Device → Pengaturan → Uninstall, lalu tunggu ", "Turn it off from the Auto Lock Device app → Settings → Uninstall, then wait ") +
+        val appName = c.getString(R.string.app_name)
+        return tr("Nonaktifkan lewat aplikasi $appName → Pengaturan → Uninstall, lalu tunggu ", "Turn it off from the $appName app → Settings → Uninstall, then wait ") +
             tr("${Commitment.ADMIN_WAIT / 60_000} menit.", "${Commitment.ADMIN_WAIT / 60_000} minutes.")
     }
 

@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import vinz.studio.autolockdevice.R
 import vinz.studio.autolockdevice.commitment.Commitment
 import vinz.studio.autolockdevice.device.Brand
 import vinz.studio.autolockdevice.device.Perm
@@ -134,7 +135,7 @@ internal fun SettingsScreen(resumeTick: Int, themeMode: ThemeMode, onThemeChange
         }
 
         val brand = remember(ctx) { ctx?.let { Brand.current() } }
-        val steps = remember { vendorSteps(brand) }
+        val steps = remember(ctx, brand) { vendorSteps(brand, ctx?.getString(R.string.app_name).orEmpty()) }
         if (ctx != null && brand != null && steps.isNotEmpty()) {
             LaunchedEffect(Unit) { LockState.setVendorSeen(ctx) }
             Section(tr("Khusus HP ${brand.label}", "${brand.label} phones only"))

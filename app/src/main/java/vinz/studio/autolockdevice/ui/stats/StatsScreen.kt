@@ -53,6 +53,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import vinz.studio.autolockdevice.R
 import vinz.studio.autolockdevice.device.openUsageAccess
 import vinz.studio.autolockdevice.i18n.appLocale
 import vinz.studio.autolockdevice.i18n.tr
@@ -162,8 +163,9 @@ fun StatsScreen(resumeTick: Int) {
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
             ) {
                 Column(Modifier.padding(16.dp)) {
+                    val appName = ctx.getString(R.string.app_name)
                     Text(tr("Izinkan akses penggunaan", "Allow usage access"), fontWeight = FontWeight.Bold)
-                    Text(tr("Dibutuhkan untuk menghitung screen time dan batas harian. Cari Auto Lock Device lalu aktifkan.", "Needed to measure screen time and the daily limit. Find Auto Lock Device and turn it on."))
+                    Text(tr("Dibutuhkan untuk menghitung screen time dan batas harian. Cari $appName lalu aktifkan.", "Needed to measure screen time and the daily limit. Find $appName and turn it on."))
                     TextButton(
                         onClick = { openUsageAccess(ctx) },
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onErrorContainer),

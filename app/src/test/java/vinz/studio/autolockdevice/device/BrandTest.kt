@@ -14,7 +14,8 @@ class BrandTest {
         assertEquals(Brand.VIVO, Brand.of("vivo"))
         assertEquals(Brand.HUAWEI, Brand.of("HONOR"))
         assertEquals(null, Brand.of("Google"))
-        Brand.entries.forEach { assert(vendorSteps(it).isNotEmpty()) }
-        assert(vendorSteps(null).isEmpty())
+        val appName = "Auto Lock Device"
+        Brand.entries.forEach { assert(vendorSteps(it, appName).isNotEmpty()) }
+        assert(vendorSteps(null, appName).isEmpty())
     }
 }

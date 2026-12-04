@@ -54,7 +54,7 @@ private fun component(pkg: String, cls: String) = Intent().setComponent(Componen
 
 private fun appInfoOnly(): (Context) -> List<Intent> = { emptyList() }
 
-fun vendorSteps(brand: Brand?): List<VendorStep> = when (brand) {
+fun vendorSteps(brand: Brand?, appName: String): List<VendorStep> = when (brand) {
     Brand.SAMSUNG -> listOf(
         VendorStep(
             tr("Baterai: Tidak dibatasi", "Battery: Unrestricted"),
@@ -63,7 +63,7 @@ fun vendorSteps(brand: Brand?): List<VendorStep> = when (brand) {
         ),
         VendorStep(
             tr("Keluarkan dari Aplikasi tidur", "Remove from Sleeping apps"),
-            tr("Pengaturan → Baterai → Batas penggunaan latar belakang → \"Aplikasi tidak pernah tidur\" → tambahkan Auto Lock Device.", "Settings → Battery → Background usage limits → \"Never sleeping apps\" → add Auto Lock Device."),
+            tr("Pengaturan → Baterai → Batas penggunaan latar belakang → \"Aplikasi tidak pernah tidur\" → tambahkan $appName.", "Settings → Battery → Background usage limits → \"Never sleeping apps\" → add $appName."),
         ) {
             listOf(
                 component("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity"),
@@ -95,7 +95,7 @@ fun vendorSteps(brand: Brand?): List<VendorStep> = when (brand) {
     Brand.OPPO -> listOf(
         VendorStep(
             tr("Izinkan mulai otomatis", "Allow auto-launch"),
-            tr("Aktifkan Auto-launch / Mulai otomatis untuk Auto Lock Device.", "Turn on Auto-launch for Auto Lock Device."),
+            tr("Aktifkan Auto-launch / Mulai otomatis untuk $appName.", "Turn on Auto-launch for $appName."),
         ) {
             listOf(
                 component("com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"),
@@ -129,7 +129,7 @@ fun vendorSteps(brand: Brand?): List<VendorStep> = when (brand) {
         },
         VendorStep(
             tr("Mulai otomatis", "Autostart"),
-            tr("Aktifkan Autostart / Mulai otomatis untuk Auto Lock Device.", "Turn on Autostart for Auto Lock Device."),
+            tr("Aktifkan Autostart / Mulai otomatis untuk $appName.", "Turn on Autostart for $appName."),
         ) {
             listOf(
                 component("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"),
@@ -142,7 +142,7 @@ fun vendorSteps(brand: Brand?): List<VendorStep> = when (brand) {
     Brand.HUAWEI -> listOf(
         VendorStep(
             tr("Peluncuran aplikasi", "App launch"),
-            tr("Matikan \"Kelola otomatis\" untuk Auto Lock Device, lalu aktifkan semua pilihan (mulai otomatis, mulai sekunder, berjalan di latar belakang).", "Turn off \"Manage automatically\" for Auto Lock Device, then enable every option (auto-launch, secondary launch, run in background)."),
+            tr("Matikan \"Kelola otomatis\" untuk $appName, lalu aktifkan semua pilihan (mulai otomatis, mulai sekunder, berjalan di latar belakang).", "Turn off \"Manage automatically\" for $appName, then enable every option (auto-launch, secondary launch, run in background)."),
         ) {
             listOf(
                 component("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),

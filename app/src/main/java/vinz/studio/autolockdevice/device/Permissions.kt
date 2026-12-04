@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Settings
 import androidx.core.app.NotificationManagerCompat
+import vinz.studio.autolockdevice.R
 import vinz.studio.autolockdevice.i18n.tr
 import vinz.studio.autolockdevice.lock.LockState
 import vinz.studio.autolockdevice.schedule.Scheduler
@@ -24,6 +25,7 @@ data class Perm(val title: String, val desc: String, val granted: Boolean, val r
 
 fun permissions(c: Context): List<Perm> {
     val pkg = Uri.parse("package:${c.packageName}")
+    val appName = c.getString(R.string.app_name)
     // c is the Activity (LocalContext). No FLAG_ACTIVITY_NEW_TASK: the device-admin screen
     // refuses to open as a new task and closes itself immediately.
     fun open(i: Intent) = c.startActivity(i)
@@ -82,8 +84,8 @@ fun permissions(c: Context): List<Perm> {
     list += Perm(
         tr("Baterai tanpa batasan", "Unrestricted battery"),
         tr(
-            "Pilih Auto Lock Device dari daftar Semua aplikasi. Buka Izinkan penggunaan di latar belakang, lalu pilih Tidak dibatasi. Jika opsi itu tidak ada, pilih Jangan optimalkan.",
-            "Choose Auto Lock Device from All apps. Open Allow background usage, then choose Unrestricted. If that option is unavailable, choose Don't optimize.",
+            "Pilih $appName dari daftar Semua aplikasi. Buka Izinkan penggunaan di latar belakang, lalu pilih Tidak dibatasi. Jika opsi itu tidak ada, pilih Jangan optimalkan.",
+            "Choose $appName from All apps. Open Allow background usage, then choose Unrestricted. If that option is unavailable, choose Don't optimize.",
         ),
         c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName), false,
         // The list screen needs no permission; the direct prompt (REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
