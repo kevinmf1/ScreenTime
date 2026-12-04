@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.AutoLockDevice.Starting" parent="Theme.AutoLockDevice">
+        <item name="android:windowSplashScreenBackground">#071A3D</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    </style>
+</resources>
