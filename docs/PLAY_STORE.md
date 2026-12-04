@@ -4,13 +4,13 @@ Checklist dan teks siap-tempel untuk Play Console. Teks deklarasi ditulis dalam 
 
 ## 1. Sebelum upload
 
-- [ ] Buat upload key (lihat `keystore.properties.example`), isi `keystore.properties`.
+- [ ] Buat upload key Play terpisah dari kunci rilis GitHub (lihat `keystore.properties.example`), lalu isi `keystore.properties`.
 - [ ] Aktifkan **Play App Signing** saat membuat aplikasi di Play Console.
 - [ ] Naikkan `versionCode` di `app/build.gradle.kts` setiap rilis.
 - [ ] Build: `./gradlew bundleRelease` → `app/build/outputs/bundle/release/app-release.aab`.
 - [ ] Simpan `app/build/outputs/mapping/release/mapping.txt` (Play Console biasanya mengambilnya otomatis dari AAB; kalau tidak, upload manual).
-- [ ] Ganti ikon launcher bawaan Android dengan ikon aplikasi sendiri.
-- [ ] Host `docs/PRIVACY_POLICY.md` di URL publik (misalnya GitHub Pages) dan isi tanggal + email kontak.
+- [x] Siapkan ikon launcher dan layar pembuka dengan monogram AL.
+- [ ] Host [kebijakan privasi](PRIVACY_POLICY.md) di URL publik yang memenuhi persyaratan Play Console.
 - [ ] Siapkan video demo (lihat bagian 3), unggah ke YouTube sebagai *unlisted*.
 
 ## 2. App content (Play Console → Monitor and improve → App content)
@@ -70,10 +70,10 @@ Izin akses khusus yang diberikan pengguna di Setelan; dipakai untuk fitur inti S
 **Deskripsi lengkap (ringkas):**
 > Struggle to put your phone down? Auto Lock Device locks your screen for as long as you choose. Unlocking early just locks it again, with a countdown on the lock screen.
 >
-> • Lock now: 5 minutes to 8 hours
+> • Lock now: 1 minute to 8 hours
 > • Schedules: lock automatically every night or during study time
 > • Daily limit: lock after a set amount of screen time
-> • Statistics: daily, monthly and yearly screen time per app, including time on the home screen
+> • Statistics: weekly, monthly and yearly screen time per app, including time on the home screen
 > • Commitment: loosening your rules only takes effect 24 hours later
 > • Works offline. No ads, no tracking, no internet permission.
 >
