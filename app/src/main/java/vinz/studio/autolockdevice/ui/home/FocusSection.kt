@@ -9,11 +9,16 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -120,12 +125,22 @@ fun FocusSection(resumeTick: Int, enabled: Boolean) {
         )
     }
     Spacer(Modifier.height(8.dp))
-    OutlinedButton(
+    // Inverse surface: navy in light mode (matches the duration panel), light in dark mode, so it
+    // always contrasts with the background and stays visually secondary to "Lock now".
+    Button(
         onClick = { now = System.currentTimeMillis(); confirm = true },
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp),
+        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp),
         shape = MaterialTheme.shapes.medium,
-    ) { Text(tr("Mulai fokus", "Start focus")) }
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.inverseSurface,
+            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        ),
+    ) {
+        Icon(Icons.Filled.PlayArrow, null, Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(tr("Mulai fokus", "Start focus"), style = MaterialTheme.typography.labelLarge)
+    }
 
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
