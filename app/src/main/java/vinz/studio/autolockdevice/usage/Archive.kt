@@ -27,6 +27,10 @@ object Archive {
 
     fun key(dayStart: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(dayStart))
 
+    /** The archive key of the day before [key]. */
+    fun previousKey(key: String): String =
+        key(Usage.dayStart(SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(key)!!.time, -1))
+
     fun encodeLine(key: String, usage: Map<String, Long>) =
         key + "\t" + usage.entries.joinToString(";") { "${it.key}=${it.value}" }
 

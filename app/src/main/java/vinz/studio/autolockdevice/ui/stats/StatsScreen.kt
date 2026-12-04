@@ -98,6 +98,16 @@ fun StatsScreen(resumeTick: Int) {
     // Index of the tapped bar, or -1 for the whole period. Week opens on today.
     var selected by rememberSaveable { mutableIntStateOf(6) }
     var apps by remember { mutableStateOf<List<AppUsage>?>(null) }
+    // Archive + today's usage for the motivation card (independent of the selected range).
+    var progress by remember { mutableStateOf<Pair<Map<String, Map<String, Long>>, Map<String, Long>>?>(null) }
+
+    LaunchedEffect(resumeTick, access) {
+        if (!access) return@LaunchedEffect
+        progress = withContext(Dispatchers.Default) {
+            Archive.sync(ctx)
+            Archive.load(ctx) to Usage.today(ctx)
+        }
+    }
 
     LaunchedEffect(resumeTick, access, range) {
         if (!access) return@LaunchedEffect
@@ -117,6 +127,10 @@ fun StatsScreen(resumeTick: Int) {
     ScreenColumn {
         ScreenHeading(tr("Statistik", "Statistics"))
         Spacer(Modifier.height(16.dp))
+        progress?.let { (archive, today) ->
+            MotivationCard(archive, today)
+            Spacer(Modifier.height(16.dp))
+        }
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             Range.entries.forEachIndexed { i, r ->
                 SegmentedButton(

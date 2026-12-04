@@ -1,12 +1,15 @@
 package vinz.studio.autolockdevice.ui.stats
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -24,6 +27,7 @@ import vinz.studio.autolockdevice.i18n.appLocale
 import vinz.studio.autolockdevice.i18n.tr
 import vinz.studio.autolockdevice.lock.LockState
 import vinz.studio.autolockdevice.ui.formatMinutes
+import vinz.studio.autolockdevice.usage.Usage
 
 /** Lock history, embedded at the bottom of the Statistik tab (which owns the scrolling). */
 @Composable
@@ -38,6 +42,8 @@ fun LockHistorySection(resumeTick: Int) {
         Stat("Total", formatMinutes(history.sumOf { it.minutes }), Modifier.weight(1f))
         Stat(tr("7 hari", "7 days"), formatMinutes(history.filter { it.startAt > weekAgo }.sumOf { it.minutes }), Modifier.weight(1f))
     }
+    Spacer(Modifier.height(12.dp))
+    WeeklyLockChart(history)
     Spacer(Modifier.height(8.dp))
     if (history.isEmpty()) {
         Text(tr("Belum ada sesi lock.", "No lock sessions yet."), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -48,6 +54,37 @@ fun LockHistorySection(resumeTick: Int) {
             Text(formatMinutes(s.minutes), fontWeight = FontWeight.Bold)
         }
         HorizontalDivider()
+    }
+}
+
+/** Minutes locked on each of the last 7 days (a session counts on the day it started). */
+@Composable
+private fun WeeklyLockChart(history: List<LockState.Session>) {
+    val now = System.currentTimeMillis()
+    val days = (6 downTo 0).map { back ->
+        val start = Usage.dayStart(now, -back)
+        val end = Usage.dayStart(now, -back + 1)
+        start to history.filter { it.startAt in start until end }.sumOf { it.minutes }
+    }
+    val max = days.maxOf { it.second }.coerceAtLeast(1)
+    val dayFmt = remember { SimpleDateFormat("EEE", appLocale) }
+    Text(tr("Menit terkunci, 7 hari terakhir", "Minutes locked, last 7 days"), style = MaterialTheme.typography.labelLarge)
+    Spacer(Modifier.height(6.dp))
+    Row(Modifier.fillMaxWidth().height(96.dp), verticalAlignment = Alignment.Bottom) {
+        days.forEachIndexed { i, (start, minutes) ->
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (minutes > 0) Text("$minutes", style = MaterialTheme.typography.labelSmall)
+                Box(
+                    Modifier.fillMaxWidth(0.55f).height((56f * minutes / max).dp.coerceAtLeast(2.dp))
+                        .background(
+                            if (i == days.lastIndex) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
+                            RoundedCornerShape(4.dp),
+                        )
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(dayFmt.format(Date(start)), style = MaterialTheme.typography.labelSmall)
+            }
+        }
     }
 }
 
