@@ -39,7 +39,7 @@ Making an active schedule or daily limit less restrictive takes effect after 24 
 
 The in-app checklist also links to Unrestricted battery, Exact alarms (Android 12 and later), and Full-screen notifications (Android 14 and later). Brand-specific setup steps appear below the checklist on supported phones.
 
-If a development build is installed, Android requires you to remove it before installing the GitHub APK because the builds use different signing keys. Export any usage data you want to keep and turn off Device Admin before uninstalling.
+**Auto Lock Device (Debug)** can be installed alongside **Auto Lock Device**. Older debug builds that used the release application ID must be removed before installing the GitHub APK. Export any usage data you want to keep and turn off Device Admin before uninstalling an older debug build.
 
 ## Build and test
 
@@ -48,6 +48,8 @@ Use Android Studio with Android SDK Platform 37. The Gradle wrapper is configure
 ```sh
 ./gradlew :app:assembleDebug :app:testDebugUnitTest
 ```
+
+The debug task writes `app/build/outputs/apk/debug/app-debug.apk`. With release signing configured, `./gradlew :app:assembleRelease` writes `app/build/outputs/apk/release/app-release.apk`.
 
 Open `App.kt` in Android Studio and select **Mode coba** in the Compose Preview pane to try the interface with sample data. Its Settings screen simulates Device Admin and Usage Access. Open the installed app from the launcher to see and change the device's actual permissions.
 

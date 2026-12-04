@@ -40,8 +40,7 @@ android {
 
     buildTypes {
         debug {
-            // Same applicationId as release on purpose: a ".debug" suffix would install a second app,
-            // and the already-installed debug builds hold an active Device Admin that blocks uninstalling.
+            applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
         release {

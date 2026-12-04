@@ -16,9 +16,10 @@ import org.junit.Assert.*
 @RunWith(AndroidJUnit4::class)
 class ExampleInstrumentedTest {
     @Test
-    fun useAppContext() {
+    fun usesDebugIdentity() {
         // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("vinz.studio.autolockdevice", appContext.packageName)
+        assertEquals("vinz.studio.autolockdevice.debug", appContext.packageName)
+        assertEquals("Auto Lock Device (Debug)", appContext.getString(R.string.app_name))
     }
 }
