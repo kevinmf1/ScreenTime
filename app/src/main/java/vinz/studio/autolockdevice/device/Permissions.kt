@@ -80,7 +80,11 @@ fun permissions(c: Context): List<Perm> {
         Usage.hasAccess(c), false,
     ) { openUsageAccess(c) }
     list += Perm(
-        tr("Baterai tanpa batasan", "Unrestricted battery"), tr("Disarankan. Pilih \"Semua aplikasi\", cari Auto Lock Device, lalu pilih \"Jangan optimalkan\".", "Recommended. Choose \"All apps\", find Auto Lock Device, then \"Don't optimize\"."),
+        tr("Baterai tanpa batasan", "Unrestricted battery"),
+        tr(
+            "Pilih Auto Lock Device dari daftar Semua aplikasi. Buka Izinkan penggunaan di latar belakang, lalu pilih Tidak dibatasi. Jika opsi itu tidak ada, pilih Jangan optimalkan.",
+            "Choose Auto Lock Device from All apps. Open Allow background usage, then choose Unrestricted. If that option is unavailable, choose Don't optimize.",
+        ),
         c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName), false,
         // The list screen needs no permission; the direct prompt (REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
         // is reserved by Play for apps that Doze breaks outright.

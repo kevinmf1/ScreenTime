@@ -35,7 +35,9 @@ Making an active schedule or daily limit less restrictive takes effect after 24 
 
 1. Download the signed APK from [GitHub Releases](https://github.com/kevinmf1/ScreenTime/releases/latest) on Android 7.0 or newer.
 2. Open the APK and follow Android's installation prompt.
-3. In the app, open **Settings → Permissions**. Enable Device Admin for screen locking, and grant Usage Access if you want statistics or daily limits.
+3. Open Auto Lock Device from the launcher, tap **Settings** in the bottom navigation, then scroll down to **Permissions**. Enable Device Admin and Notifications for screen locking and the countdown. Grant Usage Access if you want statistics or daily limits.
+
+The in-app checklist also links to Unrestricted battery, Exact alarms (Android 12 and later), and Full-screen notifications (Android 14 and later). Brand-specific setup steps appear below the checklist on supported phones.
 
 If a development build is installed, Android requires you to remove it before installing the GitHub APK because the builds use different signing keys. Export any usage data you want to keep and turn off Device Admin before uninstalling.
 
@@ -47,7 +49,9 @@ Use Android Studio with Android SDK Platform 37. The Gradle wrapper is configure
 ./gradlew :app:assembleDebug :app:testDebugUnitTest
 ```
 
-Open `App.kt` in Android Studio and select **Mode coba** in the Compose Preview pane to try the interface with sample data. See [Contributing](CONTRIBUTING.md) for test coverage and device checks, and [Releasing](docs/RELEASING.md) for signing and publishing.
+Open `App.kt` in Android Studio and select **Mode coba** in the Compose Preview pane to try the interface with sample data. Its Settings screen simulates Device Admin and Usage Access. Open the installed app from the launcher to see and change the device's actual permissions.
+
+See [Contributing](CONTRIBUTING.md) for test coverage and device checks, and [Releasing](docs/RELEASING.md) for signing and publishing.
 
 ## Privacy and license
 
