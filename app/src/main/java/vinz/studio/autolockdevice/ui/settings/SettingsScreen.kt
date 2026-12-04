@@ -120,6 +120,9 @@ fun SettingsScreen(resumeTick: Int) {
             }
         }
 
+        Section(tr("Tombol cepat", "Quick lock"))
+        QuickLockSection()
+
         Section(tr("Layar countdown", "Countdown screen"))
         OutlinedTextField(
             value = message,

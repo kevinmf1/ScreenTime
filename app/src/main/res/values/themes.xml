@@ -1,4 +1,12 @@
 <resources>
     <!-- Compose draws the UI; this only themes the window before Compose loads. -->
     <style name="Theme.AutoLockDevice" parent="android:Theme.Material.NoActionBar" />
+
+    <!-- Quick-lock confirmation: only the Compose dialog is visible over whatever was on screen. -->
+    <style name="Theme.AutoLockDevice.Translucent">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+    </style>
 </resources>

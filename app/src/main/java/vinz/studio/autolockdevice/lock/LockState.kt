@@ -25,6 +25,14 @@ object LockState {
     fun message(c: Context) = prefs(c).getString("message", null) ?: tr("Istirahat dulu dari HP.", "Take a break from your phone.")
     fun setMessage(c: Context, msg: String) = prefs(c).edit().putString("message", msg).apply()
 
+    /** Duration used by the Quick Settings tile and the home-screen widget. */
+    fun quickMinutes(c: Context) = prefs(c).getInt("quickMinutes", 30)
+    fun setQuickMinutes(c: Context, m: Int) = prefs(c).edit().putInt("quickMinutes", m).commit()
+
+    /** Daily screen-time goal for the streak on the Statistics tab (separate from the enforced limit). */
+    fun goalMinutes(c: Context) = prefs(c).getInt("goalMinutes", 180)
+    fun setGoalMinutes(c: Context, m: Int) = prefs(c).edit().putInt("goalMinutes", m).apply()
+
     fun vendorSeen(c: Context) = prefs(c).getBoolean("vendorSeen", false)
     fun setVendorSeen(c: Context) = prefs(c).edit().putBoolean("vendorSeen", true).apply()
 

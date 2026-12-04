@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import vinz.studio.autolockdevice.i18n.AppLanguage
 import vinz.studio.autolockdevice.i18n.Lang
 import vinz.studio.autolockdevice.i18n.tr
+import vinz.studio.autolockdevice.quick.QuickLockWidget
 import vinz.studio.autolockdevice.ui.ChoiceChip
 
 /** System / Indonesian / English. Picking one recreates the screen so every string is rebuilt. */
@@ -26,6 +27,7 @@ fun LanguageSection() {
                 onClick = {
                     if (lang != current) {
                         Lang.set(ctx, lang)
+                        QuickLockWidget.refresh(ctx) // the widget label is rendered outside the app
                         (ctx as? Activity)?.recreate()
                     }
                 },

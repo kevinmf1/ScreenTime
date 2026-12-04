@@ -1,0 +1,4 @@
+<resources>
+    <string name="quick_lock_label">Kunci HP</string>
+    <string name="quick_lock_widget_description">Kunci HP dengan satu ketukan</string>
+</resources>
