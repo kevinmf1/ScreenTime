@@ -44,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -163,6 +164,8 @@ private fun HomeScreenPreview() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DurationPanel(minutes: Long, onChange: (Long) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val darkBackground = colors.background.luminance() < 0.5f
     val unlockAt = clockAt(System.currentTimeMillis() + minutes * 60_000)
     val decrease = tr("Kurangi satu menit", "Decrease by one minute")
     val increase = tr("Tambah satu menit", "Increase by one minute")
@@ -174,12 +177,12 @@ private fun DurationPanel(minutes: Long, onChange: (Long) -> Unit) {
     val sliderInteractions = remember { MutableInteractionSource() }
     val sliderColors = SliderDefaults.colors(
         thumbColor = Color.White,
-        activeTrackColor = Cornflower,
-        inactiveTrackColor = Steel.copy(alpha = 0.58f),
+        activeTrackColor = if (darkBackground) colors.primary else Cornflower,
+        inactiveTrackColor = Steel.copy(alpha = if (darkBackground) 0.72f else 0.58f),
     )
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = Midnight,
+        color = if (darkBackground) colors.surfaceContainerHigh else Midnight,
         contentColor = Color.White,
         shape = MaterialTheme.shapes.large,
         border = BorderStroke(1.dp, Steel.copy(alpha = 0.4f)),

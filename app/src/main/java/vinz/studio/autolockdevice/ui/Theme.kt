@@ -26,6 +26,8 @@ private val Mist = Color(0xFFF4F7FD)
 private val Slate = Color(0xFF4A5B78)
 private val Line = Color(0xFFD7E0F0)
 private val Gold = Color(0xFFE3C58C)
+private val DarkBackground = Color(0xFF10151E)
+private val DarkRaisedSurface = Color(0xFF263751)
 
 private val lightScheme = lightColorScheme(
     primary = Cobalt,
@@ -62,7 +64,7 @@ private val lightScheme = lightColorScheme(
 )
 
 private val darkScheme = darkColorScheme(
-    primary = Cornflower,
+    primary = Color(0xFF8BABFF),
     onPrimary = Midnight,
     primaryContainer = Color(0xFF233F70),
     onPrimaryContainer = BlueTint,
@@ -75,24 +77,24 @@ private val darkScheme = darkColorScheme(
     onTertiary = Midnight,
     tertiaryContainer = Color(0xFF503C1E),
     onTertiaryContainer = Color(0xFFF8EDD7),
-    background = Midnight,
+    background = DarkBackground,
     onBackground = Mist,
-    surface = Color(0xFF102449),
+    surface = Color(0xFF202C40),
     onSurface = Mist,
-    surfaceVariant = Color(0xFF22395F),
+    surfaceVariant = DarkRaisedSurface,
     onSurfaceVariant = Color(0xFFBECDE9),
     surfaceTint = Cornflower,
     inverseSurface = Mist,
     inverseOnSurface = Midnight,
     outline = Steel,
-    outlineVariant = Color(0xFF344C73),
-    surfaceDim = Midnight,
-    surfaceBright = Color(0xFF243D65),
-    surfaceContainerLowest = Color(0xFF061530),
-    surfaceContainerLow = Color(0xFF0C2044),
-    surfaceContainer = Color(0xFF152B52),
-    surfaceContainerHigh = Color(0xFF1C345C),
-    surfaceContainerHighest = Color(0xFF22395F),
+    outlineVariant = Color(0xFF536987),
+    surfaceDim = DarkBackground,
+    surfaceBright = Color(0xFF304159),
+    surfaceContainerLowest = Color(0xFF0C111A),
+    surfaceContainerLow = Color(0xFF181F2D),
+    surfaceContainer = Color(0xFF202A3B),
+    surfaceContainerHigh = DarkRaisedSurface,
+    surfaceContainerHighest = Color(0xFF304159),
 )
 
 private val shapes = Shapes(
