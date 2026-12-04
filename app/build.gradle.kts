@@ -1,7 +1,15 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+// Release signing comes from keystore.properties in the project root (never committed; see
+// keystore.properties.example). Without it, release is signed with the debug key so it can still be
+// installed and tested locally; Play Console rejects debug-signed uploads, so it can't be published by mistake.
+val keystoreFile = rootProject.file("keystore.properties")
+val keystore = Properties().apply { if (keystoreFile.exists()) keystoreFile.inputStream().use(::load) }
 
 android {
     namespace = "vinz.studio.autolockdevice"
@@ -19,12 +27,30 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (keystoreFile.exists()) {
+            create("release") {
+                storeFile = rootProject.file(keystore.getProperty("storeFile"))
+                storePassword = keystore.getProperty("storePassword")
+                keyAlias = keystore.getProperty("keyAlias")
+                keyPassword = keystore.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            // Same applicationId as release on purpose: a ".debug" suffix would install a second app,
+            // and the already-installed debug builds hold an active Device Admin that blocks uninstalling.
+            versionNameSuffix = "-debug"
+        }
         release {
+            // R8 for the whole app: shrinks, optimizes, obfuscates code and removes unused resources.
+            // Keep rules live in src/main/keepRules/*.keep (AGP 9.3+ layout).
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {

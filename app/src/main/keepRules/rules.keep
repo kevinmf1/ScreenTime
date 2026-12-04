@@ -1,12 +1,11 @@
-# Add project specific R8 rules here.
-# AGP will combine all keep rule files in src/main/keepRules to pass to R8
-#
-# For more details, see
-#   https://d.android.com/r/tools/r8/keep-rules
+# Default Android keep rules (proguard-android-optimize.txt equivalent) are included by the
+# optimization DSL. Manifest components (activities, services, receivers, the Application) are kept
+# automatically. Only add rules here for code reached by reflection or by name.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Readable crash stack traces. Deobfuscate with build/outputs/mapping/release/mapping.txt
+# (upload it to Play Console with each release; keep a copy, it changes every build).
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+
+# Nothing else is needed today: the only reflection (AppOpsManager.checkOpNoThrow in
+# device/Permissions.kt) targets a framework class, which R8 never renames or removes.
