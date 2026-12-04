@@ -14,6 +14,7 @@ import vinz.studio.autolockdevice.device.permissions
 import vinz.studio.autolockdevice.i18n.tr
 import vinz.studio.autolockdevice.lock.LockState
 import vinz.studio.autolockdevice.ui.AppTheme
+import vinz.studio.autolockdevice.ui.ThemeMode
 import vinz.studio.autolockdevice.ui.formatMinutes
 
 /**
@@ -30,8 +31,9 @@ class QuickLockActivity : ComponentActivity() {
         }
         val minutes = LockState.quickMinutes(this).toLong()
         val missing = permissions(this).filter { it.required && !it.granted }
+        val themeMode = ThemeMode.load(this)
         setContent {
-            AppTheme {
+            AppTheme(themeMode) {
                 if (missing.isNotEmpty()) {
                     AlertDialog(
                         onDismissRequest = ::finish,

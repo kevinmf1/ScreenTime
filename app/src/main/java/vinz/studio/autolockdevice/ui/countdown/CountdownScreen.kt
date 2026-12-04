@@ -31,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -40,9 +39,6 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import vinz.studio.autolockdevice.i18n.tr
 import vinz.studio.autolockdevice.lock.LockState
-import vinz.studio.autolockdevice.ui.Cornflower
-import vinz.studio.autolockdevice.ui.Midnight
-import vinz.studio.autolockdevice.ui.Steel
 import vinz.studio.autolockdevice.ui.clockAt
 import vinz.studio.autolockdevice.ui.formatClock
 
@@ -68,39 +64,40 @@ fun CountdownScreen(onDone: () -> Unit) {
         }
     }
 
+    val colors = MaterialTheme.colorScheme
     Box(
-        Modifier.fillMaxSize().background(Midnight).safeDrawingPadding().padding(horizontal = 24.dp),
+        Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().padding(horizontal = 24.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             Modifier.widthIn(max = 440.dp).verticalScroll(rememberScrollState()).padding(vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium) {
+            Surface(color = colors.primaryContainer, shape = MaterialTheme.shapes.medium) {
                 Icon(
-                    Icons.Filled.Lock, null, tint = Color.White,
+                    Icons.Filled.Lock, null,
                     modifier = Modifier.padding(12.dp).size(24.dp),
                 )
             }
             Spacer(Modifier.height(10.dp))
             Text(
                 focus?.let { (n, of) -> tr("Fokus $n dari $of", "Focus $n of $of") } ?: tr("HP terkunci", "Phone locked"),
-                color = Steel, style = MaterialTheme.typography.labelLarge,
+                color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelLarge,
             )
             Spacer(Modifier.height(20.dp))
             Box(Modifier.widthIn(max = 264.dp).fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
                     progress = { (left.toFloat() / total).coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxSize(),
-                    color = Cornflower,
+                    color = colors.primary,
                     strokeWidth = 5.dp,
-                    trackColor = MaterialTheme.colorScheme.outlineVariant,
+                    trackColor = colors.outlineVariant,
                 )
                 BasicText(
                     formatClock(left),
                     modifier = Modifier.padding(horizontal = 20.dp),
                     style = MaterialTheme.typography.displayLarge.copy(
-                        color = Color.White, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
+                        color = colors.onBackground, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
                     ),
                     maxLines = 1,
                     softWrap = false,
@@ -109,12 +106,12 @@ fun CountdownScreen(onDone: () -> Unit) {
             }
             Spacer(Modifier.height(24.dp))
             Text(
-                message, color = Color.White, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,
+                message, color = colors.onBackground, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 tr("Bisa dipakai lagi pukul ${clockAt(System.currentTimeMillis() + left)}", "Usable again at ${clockAt(System.currentTimeMillis() + left)}"),
-                color = Steel, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+                color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
             )
         }
     }

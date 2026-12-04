@@ -1,5 +1,6 @@
 package vinz.studio.autolockdevice.ui
 
+import android.view.Window
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -8,10 +9,12 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 
 internal val Cobalt = Color(0xFF1763E8)
 internal val Midnight = Color(0xFF071A3D)
@@ -112,7 +115,25 @@ private val typography = Typography().let { base ->
 }
 
 @Composable
-fun AppTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+internal fun AppTheme(
+    mode: ThemeMode,
+    window: Window? = null,
+    darkNavigationBar: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val dark = when (mode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+    if (window != null) {
+        SideEffect {
+            WindowCompat.getInsetsController(window, window.decorView).apply {
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark && !darkNavigationBar
+            }
+        }
+    }
     MaterialTheme(
         colorScheme = if (dark) darkScheme else lightScheme,
         typography = typography,

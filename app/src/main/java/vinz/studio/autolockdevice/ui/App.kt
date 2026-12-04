@@ -75,7 +75,7 @@ private enum class Tab(val icon: ImageVector) {
 
 /** [resumeTick] changes on every onResume so permission status is re-read after returning from Settings. */
 @Composable
-fun App(resumeTick: Int) {
+internal fun App(resumeTick: Int, themeMode: ThemeMode, onThemeChange: (ThemeMode) -> Unit) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     Scaffold(
         bottomBar = { AppNavigation(selected = tab, onSelect = { tab = it }) },
@@ -88,7 +88,7 @@ fun App(resumeTick: Int) {
                 Tab.Home -> HomeScreen(resumeTick, onSetup = { tab = Tab.Settings })
                 Tab.Schedule -> ScheduleScreen(resumeTick)
                 Tab.Stats -> StatsScreen(resumeTick)
-                Tab.Settings -> SettingsScreen(resumeTick)
+                Tab.Settings -> SettingsScreen(resumeTick, themeMode, onThemeChange)
             }
         }
     }

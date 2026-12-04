@@ -9,8 +9,11 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.ui.graphics.toArgb
 import vinz.studio.autolockdevice.lock.LockState
 import vinz.studio.autolockdevice.ui.AppTheme
+import vinz.studio.autolockdevice.ui.Midnight
+import vinz.studio.autolockdevice.ui.ThemeMode
 
 class CountdownActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -22,9 +25,11 @@ class CountdownActivity : ComponentActivity() {
             @Suppress("DEPRECATION")
             window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         }
-        val systemBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-        enableEdgeToEdge(statusBarStyle = systemBarStyle, navigationBarStyle = systemBarStyle)
-        setContent { AppTheme(dark = true) { CountdownScreen(onDone = ::finish) } }
+        enableEdgeToEdge(
+            navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, Midnight.toArgb()),
+        )
+        val themeMode = ThemeMode.load(this)
+        setContent { AppTheme(themeMode, window) { CountdownScreen(onDone = ::finish) } }
         onBackPressedDispatcher.addCallback(this) { /* back does nothing */ }
     }
 

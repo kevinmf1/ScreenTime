@@ -3,12 +3,14 @@ package vinz.studio.autolockdevice.ui.settings
 import android.app.admin.DevicePolicyManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
@@ -44,12 +46,14 @@ import vinz.studio.autolockdevice.device.permissions
 import vinz.studio.autolockdevice.device.vendorSteps
 import vinz.studio.autolockdevice.i18n.tr
 import vinz.studio.autolockdevice.lock.LockState
+import vinz.studio.autolockdevice.ui.ChoiceChip
 import vinz.studio.autolockdevice.ui.ScreenColumn
 import vinz.studio.autolockdevice.ui.ScreenHeading
 import vinz.studio.autolockdevice.ui.SectionHeading
+import vinz.studio.autolockdevice.ui.ThemeMode
 
 @Composable
-fun SettingsScreen(resumeTick: Int) {
+internal fun SettingsScreen(resumeTick: Int, themeMode: ThemeMode, onThemeChange: (ThemeMode) -> Unit) {
     val ctx = LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
     val perms = remember(resumeTick, refresh) { permissions(ctx) }
@@ -61,6 +65,21 @@ fun SettingsScreen(resumeTick: Int) {
 
     ScreenColumn {
         ScreenHeading(tr("Pengaturan", "Settings"))
+
+        Section(tr("Tampilan", "Appearance"))
+        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ThemeMode.entries.forEach { option ->
+                ChoiceChip(
+                    label = when (option) {
+                        ThemeMode.SYSTEM -> tr("Ikuti sistem", "Follow system")
+                        ThemeMode.LIGHT -> tr("Terang", "Light")
+                        ThemeMode.DARK -> tr("Gelap", "Dark")
+                    },
+                    selected = option == themeMode,
+                    onClick = { if (option != themeMode) onThemeChange(option) },
+                )
+            }
+        }
 
         Section(tr("Bahasa", "Language"))
         LanguageSection()
