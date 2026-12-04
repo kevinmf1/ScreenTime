@@ -23,7 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.text.SimpleDateFormat
@@ -31,6 +30,10 @@ import java.util.Date
 import vinz.studio.autolockdevice.i18n.appLocale
 import vinz.studio.autolockdevice.i18n.tr
 import vinz.studio.autolockdevice.lock.LockState
+import vinz.studio.autolockdevice.ui.PreviewSurface
+import vinz.studio.autolockdevice.ui.ScreenColumn
+import vinz.studio.autolockdevice.ui.ScreenPreviews
+import vinz.studio.autolockdevice.ui.deviceContext
 import vinz.studio.autolockdevice.ui.formatMinutes
 import vinz.studio.autolockdevice.usage.Usage
 
@@ -39,8 +42,12 @@ private const val COLLAPSED = 10
 /** Lock history, embedded at the bottom of the Statistik tab (which owns the scrolling). */
 @Composable
 fun LockHistorySection(resumeTick: Int) {
-    val ctx = LocalContext.current
-    val history = remember(resumeTick) { LockState.history(ctx).reversed() }
+    val ctx = deviceContext()
+    val history = remember(ctx, resumeTick) {
+        ctx?.let { LockState.history(it).reversed() } ?: List(12) { index ->
+            LockState.Session(System.currentTimeMillis() - index * 43_200_000L, 15L + index % 3 * 10)
+        }
+    }
     val weekAgo = System.currentTimeMillis() - 7 * 24 * 3_600_000L
     val dateFmt = remember { SimpleDateFormat("EEE, d MMM yyyy · HH:mm", appLocale) }
     var showAll by rememberSaveable { mutableStateOf(false) }
@@ -72,6 +79,14 @@ fun LockHistorySection(resumeTick: Int) {
         TextButton(onClick = { showAll = !showAll }, modifier = Modifier.fillMaxWidth()) {
             Text(if (showAll) tr("Tampilkan lebih sedikit", "Show less") else tr("Lihat semua (${history.size})", "See all (${history.size})"))
         }
+    }
+}
+
+@ScreenPreviews
+@Composable
+private fun LockHistorySectionPreview() {
+    PreviewSurface {
+        ScreenColumn { LockHistorySection(resumeTick = 0) }
     }
 }
 

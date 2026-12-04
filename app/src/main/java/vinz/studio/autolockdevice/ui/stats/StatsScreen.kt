@@ -41,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -57,9 +56,12 @@ import kotlinx.coroutines.withContext
 import vinz.studio.autolockdevice.device.openUsageAccess
 import vinz.studio.autolockdevice.i18n.appLocale
 import vinz.studio.autolockdevice.i18n.tr
+import vinz.studio.autolockdevice.ui.PreviewSurface
 import vinz.studio.autolockdevice.ui.ScreenColumn
 import vinz.studio.autolockdevice.ui.ScreenHeading
+import vinz.studio.autolockdevice.ui.ScreenPreviews
 import vinz.studio.autolockdevice.ui.SectionHeading
+import vinz.studio.autolockdevice.ui.deviceContext
 import vinz.studio.autolockdevice.ui.formatUsage
 import vinz.studio.autolockdevice.usage.Archive
 import vinz.studio.autolockdevice.usage.Bucket
@@ -91,8 +93,9 @@ private fun appUsages(c: Context, day: Map<String, Long>): List<AppUsage> {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatsScreen(resumeTick: Int) {
-    val ctx = LocalContext.current
-    val access = remember(resumeTick) { Usage.hasAccess(ctx) }
+    val ctx = deviceContext()
+    val access = remember(ctx, resumeTick) { ctx?.let(Usage::hasAccess) ?: true }
+    val sample = remember(ctx) { if (ctx == null) SampleUsage() else null }
     var range by rememberSaveable { mutableStateOf(Range.WEEK) }
     var buckets by remember { mutableStateOf<List<Bucket>?>(null) }
     // Index of the tapped bar, or -1 for the whole period. Week opens on today.
@@ -101,16 +104,16 @@ fun StatsScreen(resumeTick: Int) {
     // Archive + today's usage for the motivation card (independent of the selected range).
     var progress by remember { mutableStateOf<Pair<Map<String, Map<String, Long>>, Map<String, Long>>?>(null) }
 
-    LaunchedEffect(resumeTick, access) {
-        if (!access) return@LaunchedEffect
+    LaunchedEffect(ctx, resumeTick, access) {
+        if (ctx == null || !access) return@LaunchedEffect
         progress = withContext(Dispatchers.Default) {
             Archive.sync(ctx)
             Archive.load(ctx) to Usage.today(ctx)
         }
     }
 
-    LaunchedEffect(resumeTick, access, range) {
-        if (!access) return@LaunchedEffect
+    LaunchedEffect(ctx, resumeTick, access, range) {
+        if (ctx == null || !access) return@LaunchedEffect
         buckets = withContext(Dispatchers.Default) {
             Archive.sync(ctx) // makes sure the last days are archived before reading
             val now = System.currentTimeMillis()
@@ -118,7 +121,8 @@ fun StatsScreen(resumeTick: Int) {
             Periods.build(range, now, Archive.load(ctx), Usage.today(ctx, now), system)
         }
     }
-    LaunchedEffect(buckets, selected) {
+    LaunchedEffect(ctx, buckets, selected) {
+        if (ctx == null) return@LaunchedEffect
         val b = buckets ?: return@LaunchedEffect
         val usage = b.getOrNull(selected)?.usage ?: sumUsage(b.map { it.usage })
         apps = withContext(Dispatchers.Default) { appUsages(ctx, usage) }
@@ -127,7 +131,7 @@ fun StatsScreen(resumeTick: Int) {
     ScreenColumn {
         ScreenHeading(tr("Statistik", "Statistics"))
         Spacer(Modifier.height(16.dp))
-        progress?.let { (archive, today) ->
+        (sample?.let { it.archive to it.today } ?: progress)?.let { (archive, today) ->
             MotivationCard(archive, today)
             Spacer(Modifier.height(16.dp))
         }
@@ -149,9 +153,11 @@ fun StatsScreen(resumeTick: Int) {
         }
         Spacer(Modifier.height(16.dp))
 
-        val b = buckets
+        val b = remember(sample, range) {
+            sample?.let { Periods.build(range, it.now, it.archive, it.today, emptyMap()) }
+        } ?: buckets
         when {
-            !access -> Card(
+            ctx != null && !access -> Card(
                 Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
             ) {
@@ -210,7 +216,10 @@ fun StatsScreen(resumeTick: Int) {
                 Spacer(Modifier.height(24.dp))
                 SectionHeading(tr("Aplikasi", "Apps"))
                 Spacer(Modifier.height(8.dp))
-                val list = apps
+                val list = if (sample == null) apps else {
+                    sumUsage(shown.map { it.usage }).entries.sortedByDescending { it.value }
+                        .map { (label, ms) -> AppUsage(label, ms, null) }
+                }
                 when {
                     list == null -> CircularProgressIndicator()
                     list.isEmpty() -> Text(tr("Belum ada data untuk periode ini.", "No data for this period yet."), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -224,6 +233,24 @@ fun StatsScreen(resumeTick: Int) {
         Spacer(Modifier.height(8.dp))
         LockHistorySection(resumeTick)
     }
+}
+
+private class SampleUsage {
+    val now = System.currentTimeMillis()
+    val archive = (34 downTo 1).associate { Archive.key(Usage.dayStart(now, -it)) to day(it) }
+    val today = day(0)
+
+    private fun day(offset: Int) = mapOf(
+        tr("Bacaan", "Reading") to (35L + offset * 11 % 70) * 60_000,
+        tr("Pesan", "Messages") to (24L + offset * 7 % 50) * 60_000,
+        tr("Peta", "Maps") to (8L + offset * 5 % 35) * 60_000,
+    )
+}
+
+@ScreenPreviews
+@Composable
+private fun StatsScreenPreview() {
+    PreviewSurface { StatsScreen(resumeTick = 0) }
 }
 
 @Composable

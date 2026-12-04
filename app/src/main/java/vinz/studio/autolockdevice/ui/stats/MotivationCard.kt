@@ -21,11 +21,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import vinz.studio.autolockdevice.i18n.tr
 import vinz.studio.autolockdevice.lock.LockState
+import vinz.studio.autolockdevice.ui.deviceContext
 import vinz.studio.autolockdevice.ui.ChoiceChip
 import vinz.studio.autolockdevice.ui.formatMinutes
 import vinz.studio.autolockdevice.ui.formatUsage
@@ -42,18 +42,20 @@ private val GOAL_CHOICES = listOf(60, 120, 180, 240)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MotivationCard(archive: Map<String, Map<String, Long>>, today: Map<String, Long>) {
-    val ctx = LocalContext.current
-    var goal by remember { mutableIntStateOf(LockState.goalMinutes(ctx)) }
+    val ctx = deviceContext()
+    var goal by remember(ctx) { mutableIntStateOf(ctx?.let(LockState::goalMinutes) ?: 180) }
     val goalMs = goal * 60_000L
     // Our own countdown screen is "screen on" but not use.
-    val totals = remember(archive) { archive.mapValues { (_, u) -> u.filterKeys { it != ctx.packageName }.values.sum() } }
-    val todayTotal = remember(today) { today.filterKeys { it != ctx.packageName }.values.sum() }
+    val packageName = ctx?.packageName
+    val totals = remember(archive, packageName) { archive.mapValues { (_, u) -> u.filterKeys { it != packageName }.values.sum() } }
+    val todayTotal = remember(today, packageName) { today.filterKeys { it != packageName }.values.sum() }
     val now = System.currentTimeMillis()
     val streak = remember(totals, goal) {
         Progress.streak(totals, Archive.key(Usage.dayStart(now, -1)), goalMs, Archive::previousKey)
     }
-    val comparison = remember(totals) {
-        val installed = ctx.packageManager.getPackageInfo(ctx.packageName, 0).firstInstallTime
+    val comparison = remember(ctx, totals) {
+        val installed = ctx?.let { it.packageManager.getPackageInfo(it.packageName, 0).firstInstallTime }
+            ?: Usage.dayStart(now, -10)
         Progress.compare(totals, Archive.key(Usage.dayStart(installed)), Archive.key(Usage.dayStart(now)))
     }
 
@@ -113,7 +115,7 @@ fun MotivationCard(archive: Map<String, Map<String, Long>>, today: Map<String, L
                 GOAL_CHOICES.forEach { m ->
                     ChoiceChip(formatMinutes(m.toLong()), goal == m) {
                         goal = m
-                        LockState.setGoalMinutes(ctx, m)
+                        ctx?.let { LockState.setGoalMinutes(it, m) }
                     }
                 }
             }

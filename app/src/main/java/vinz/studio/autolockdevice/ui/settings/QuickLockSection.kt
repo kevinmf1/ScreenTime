@@ -17,13 +17,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import vinz.studio.autolockdevice.i18n.tr
 import vinz.studio.autolockdevice.lock.LockState
 import vinz.studio.autolockdevice.quick.QuickLockTile
 import vinz.studio.autolockdevice.quick.QuickLockWidget
 import vinz.studio.autolockdevice.ui.ChoiceChip
+import vinz.studio.autolockdevice.ui.deviceContext
 import vinz.studio.autolockdevice.ui.formatMinutes
 
 private val QUICK_CHOICES = listOf(15, 30, 60)
@@ -32,12 +32,11 @@ private val QUICK_CHOICES = listOf(15, 30, 60)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun QuickLockSection() {
-    val ctx = LocalContext.current
-    var minutes by remember { mutableIntStateOf(LockState.quickMinutes(ctx)) }
-    val tile = ComponentName(ctx, QuickLockTile::class.java)
-    val widgets = ctx.getSystemService(AppWidgetManager::class.java)
+    val ctx = deviceContext()
+    var minutes by remember(ctx) { mutableIntStateOf(ctx?.let(LockState::quickMinutes) ?: 30) }
+    val widgets = ctx?.getSystemService(AppWidgetManager::class.java)
     val canPinTile = Build.VERSION.SDK_INT >= 33
-    val canPinWidget = Build.VERSION.SDK_INT >= 26 && widgets.isRequestPinAppWidgetSupported
+    val canPinWidget = Build.VERSION.SDK_INT >= 26 && widgets?.isRequestPinAppWidgetSupported == true
 
     Text(
         tr(
@@ -51,24 +50,26 @@ fun QuickLockSection() {
         QUICK_CHOICES.forEach { m ->
             ChoiceChip(formatMinutes(m.toLong()), minutes == m) {
                 minutes = m
-                LockState.setQuickMinutes(ctx, m)
-                QuickLockWidget.refresh(ctx)
-                TileService.requestListeningState(ctx, tile) // tile re-reads its subtitle
+                if (ctx != null) {
+                    LockState.setQuickMinutes(ctx, m)
+                    QuickLockWidget.refresh(ctx)
+                    TileService.requestListeningState(ctx, ComponentName(ctx, QuickLockTile::class.java))
+                }
             }
         }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (canPinTile) OutlinedButton(onClick = {
+        if (ctx != null && canPinTile) OutlinedButton(onClick = {
             ctx.getSystemService(StatusBarManager::class.java).requestAddTileService(
-                tile, tr("Kunci HP", "Lock phone"),
+                ComponentName(ctx, QuickLockTile::class.java), tr("Kunci HP", "Lock phone"),
                 Icon.createWithResource(ctx, android.R.drawable.ic_lock_idle_lock), ctx.mainExecutor,
             ) { }
         }) { Text(tr("Tambah ke Quick Settings", "Add to Quick Settings")) }
-        if (canPinWidget) OutlinedButton(onClick = {
+        if (ctx != null && widgets != null && canPinWidget) OutlinedButton(onClick = {
             widgets.requestPinAppWidget(ComponentName(ctx, QuickLockWidget::class.java), null, null)
         }) { Text(tr("Tambah widget", "Add widget")) }
     }
-    if (!canPinTile || !canPinWidget) {
+    if (ctx != null && (!canPinTile || !canPinWidget)) {
         Text(
             tr(
                 "Kalau tombol di atas tidak ada: tarik Quick Settings → ikon pensil untuk menambah tile, atau tekan lama home screen → Widget.",

@@ -17,13 +17,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import vinz.studio.autolockdevice.commitment.Commitment
 import vinz.studio.autolockdevice.i18n.tr
 import vinz.studio.autolockdevice.lock.LockState
+import vinz.studio.autolockdevice.ui.deviceContext
 import vinz.studio.autolockdevice.ui.formatClock
 
 /**
@@ -32,8 +32,8 @@ import vinz.studio.autolockdevice.ui.formatClock
  */
 @Composable
 fun AdminRemoval(adminActive: Boolean, strict: Boolean, onDeactivate: () -> Unit) {
-    val ctx = LocalContext.current
-    var requestedAt by remember { mutableLongStateOf(LockState.adminRequestAt(ctx)) }
+    val ctx = deviceContext()
+    var requestedAt by remember(ctx) { mutableLongStateOf(ctx?.let(LockState::adminRequestAt) ?: 0L) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val state = Commitment.adminState(requestedAt, now)
     LaunchedEffect(state) {
@@ -42,7 +42,11 @@ fun AdminRemoval(adminActive: Boolean, strict: Boolean, onDeactivate: () -> Unit
             now = System.currentTimeMillis()
         }
     }
-    val locked = LockState.isLocked(ctx)
+    val locked = ctx?.let(LockState::isLocked) == true
+    val cancelRequest = {
+        ctx?.let { LockState.setAdminRequestAt(it, 0) }
+        requestedAt = 0
+    }
     if (!strict) {
         OutlinedButton(
             enabled = adminActive && !locked,
@@ -61,7 +65,7 @@ fun AdminRemoval(adminActive: Boolean, strict: Boolean, onDeactivate: () -> Unit
                 enabled = adminActive && !locked,
                 onClick = {
                     val t = System.currentTimeMillis()
-                    LockState.setAdminRequestAt(ctx, t)
+                    ctx?.let { LockState.setAdminRequestAt(it, t) }
                     requestedAt = t
                     now = t
                 },
@@ -73,7 +77,7 @@ fun AdminRemoval(adminActive: Boolean, strict: Boolean, onDeactivate: () -> Unit
                     tr("Bisa dinonaktifkan dalam ${formatClock(requestedAt + Commitment.ADMIN_WAIT - now)}", "Can be turned off in ${formatClock(requestedAt + Commitment.ADMIN_WAIT - now)}"),
                     Modifier.weight(1f), fontWeight = FontWeight.SemiBold,
                 )
-                TextButton(onClick = { LockState.setAdminRequestAt(ctx, 0); requestedAt = 0 }) { Text(tr("Batalkan", "Cancel")) }
+                TextButton(onClick = cancelRequest) { Text(tr("Batalkan", "Cancel")) }
             }
 
             Commitment.AdminState.READY -> {
@@ -81,7 +85,7 @@ fun AdminRemoval(adminActive: Boolean, strict: Boolean, onDeactivate: () -> Unit
                     Text(tr("Nonaktifkan sekarang", "Turn off now"))
                 }
                 Spacer(Modifier.width(8.dp))
-                TextButton(onClick = { LockState.setAdminRequestAt(ctx, 0); requestedAt = 0 }) { Text(tr("Batalkan", "Cancel")) }
+                TextButton(onClick = cancelRequest) { Text(tr("Batalkan", "Cancel")) }
             }
         }
     }

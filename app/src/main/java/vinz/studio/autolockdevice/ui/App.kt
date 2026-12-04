@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import vinz.studio.autolockdevice.i18n.tr
 import vinz.studio.autolockdevice.ui.home.HomeScreen
@@ -91,6 +92,15 @@ internal fun App(resumeTick: Int, themeMode: ThemeMode, onThemeChange: (ThemeMod
                 Tab.Settings -> SettingsScreen(resumeTick, themeMode, onThemeChange)
             }
         }
+    }
+}
+
+@Preview(name = "Mode coba", widthDp = 393, heightDp = 852)
+@Composable
+private fun AppPreview() {
+    var mode by remember { mutableStateOf(ThemeMode.SYSTEM) }
+    PreviewSurface(mode, contentModifier = Modifier) {
+        App(resumeTick = 0, themeMode = mode, onThemeChange = { mode = it })
     }
 }
 

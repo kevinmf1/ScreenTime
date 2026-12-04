@@ -31,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -39,23 +38,29 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import vinz.studio.autolockdevice.i18n.tr
 import vinz.studio.autolockdevice.lock.LockState
+import vinz.studio.autolockdevice.ui.PreviewSurface
+import vinz.studio.autolockdevice.ui.ScreenPreviews
 import vinz.studio.autolockdevice.ui.clockAt
+import vinz.studio.autolockdevice.ui.deviceContext
 import vinz.studio.autolockdevice.ui.formatClock
 
 @Composable
 fun CountdownScreen(onDone: () -> Unit) {
-    val ctx = LocalContext.current
-    var left by remember { mutableLongStateOf(LockState.remaining(ctx)) }
-    val total = remember { LockState.total(ctx).coerceAtLeast(1) }
-    val message = remember { LockState.message(ctx) }
+    val ctx = deviceContext()
+    var left by remember(ctx) { mutableLongStateOf(ctx?.let(LockState::remaining) ?: 90_000L) }
+    val total = remember(ctx) { (ctx?.let(LockState::total) ?: 180_000L).coerceAtLeast(1) }
+    val message = remember(ctx) {
+        ctx?.let(LockState::message) ?: tr("Istirahat dulu dari HP.", "Take a break from your phone.")
+    }
     // During a focus session, say which block this is.
-    val focus = remember {
-        LockState.pomodoro(ctx)?.let { p -> p.focusNumber(System.currentTimeMillis())?.let { it to p.cycles } }
+    val focus = remember(ctx) {
+        ctx?.let(LockState::pomodoro)?.let { p -> p.focusNumber(System.currentTimeMillis())?.let { it to p.cycles } }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(ctx) {
+        val previewEnd = System.currentTimeMillis() + left
         while (true) {
-            left = LockState.remaining(ctx)
+            left = ctx?.let(LockState::remaining) ?: (previewEnd - System.currentTimeMillis()).coerceAtLeast(0)
             if (left <= 0) {
                 onDone()
                 break
@@ -115,4 +120,10 @@ fun CountdownScreen(onDone: () -> Unit) {
             )
         }
     }
+}
+
+@ScreenPreviews
+@Composable
+private fun CountdownScreenPreview() {
+    PreviewSurface { CountdownScreen(onDone = {}) }
 }

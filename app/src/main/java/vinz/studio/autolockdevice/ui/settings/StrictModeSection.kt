@@ -16,11 +16,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import vinz.studio.autolockdevice.commitment.Commitment
 import vinz.studio.autolockdevice.i18n.tr
 import vinz.studio.autolockdevice.lock.LockState
+import vinz.studio.autolockdevice.ui.deviceContext
 import vinz.studio.autolockdevice.ui.schedule.DelayDialog
 import vinz.studio.autolockdevice.ui.schedule.PendingBanner
 
@@ -31,9 +31,9 @@ import vinz.studio.autolockdevice.ui.schedule.PendingBanner
  */
 @Composable
 fun StrictModeSection(resumeTick: Int, onChange: (Boolean) -> Unit) {
-    val ctx = LocalContext.current
-    var on by remember(resumeTick) { mutableStateOf(LockState.strictMode(ctx)) }
-    var pendingAt by remember(resumeTick) { mutableStateOf(LockState.pendingStrictOffAt(ctx)) }
+    val ctx = deviceContext()
+    var on by remember(ctx, resumeTick) { mutableStateOf(ctx?.let(LockState::strictMode) ?: false) }
+    var pendingAt by remember(ctx, resumeTick) { mutableStateOf(ctx?.let(LockState::pendingStrictOffAt)) }
     var confirmOn by remember { mutableStateOf(false) }
     var confirmOff by remember { mutableStateOf(false) }
     val minutes = Commitment.ADMIN_WAIT / 60_000
@@ -58,7 +58,7 @@ fun StrictModeSection(resumeTick: Int, onChange: (Boolean) -> Unit) {
     }
     pendingAt?.let { at ->
         PendingBanner(tr("Mematikan mode ketat", "Turning off strict mode"), at) {
-            LockState.setPendingStrictOffAt(ctx, 0)
+            ctx?.let { LockState.setPendingStrictOffAt(it, 0) }
             pendingAt = null
         }
     }
@@ -79,8 +79,10 @@ fun StrictModeSection(resumeTick: Int, onChange: (Boolean) -> Unit) {
         confirmButton = {
             Button(onClick = {
                 confirmOn = false
-                LockState.setStrictMode(ctx, true)
-                LockState.setPendingStrictOffAt(ctx, 0)
+                if (ctx != null) {
+                    LockState.setStrictMode(ctx, true)
+                    LockState.setPendingStrictOffAt(ctx, 0)
+                }
                 on = true
                 pendingAt = null
                 onChange(true)
@@ -93,7 +95,7 @@ fun StrictModeSection(resumeTick: Int, onChange: (Boolean) -> Unit) {
         onDismiss = { confirmOff = false },
         onConfirm = {
             val at = System.currentTimeMillis() + Commitment.DELAY
-            LockState.setPendingStrictOffAt(ctx, at)
+            ctx?.let { LockState.setPendingStrictOffAt(it, at) }
             pendingAt = at
             confirmOff = false
         },

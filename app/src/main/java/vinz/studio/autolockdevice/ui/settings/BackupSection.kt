@@ -18,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -27,12 +26,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import vinz.studio.autolockdevice.i18n.appLocale
 import vinz.studio.autolockdevice.i18n.tr
+import vinz.studio.autolockdevice.ui.deviceContext
 import vinz.studio.autolockdevice.usage.Archive
 
 /** Settings section: archive summary, CSV export/import, and what Auto Backup covers. */
 @Composable
 fun ArchiveSection() {
-    val ctx = LocalContext.current
+    val ctx = deviceContext()
+    if (ctx == null) {
+        ArchiveControls(tr("Arsip contoh: 14 hari", "Sample archive: 14 days"), enabled = false, onExport = {}, onImport = {})
+        return
+    }
     val scope = rememberCoroutineScope()
     var refresh by remember { mutableIntStateOf(0) }
     var summary by remember { mutableStateOf("") }
@@ -91,17 +95,25 @@ fun ArchiveSection() {
         }
     }
 
+    ArchiveControls(
+        summary = summary,
+        enabled = !busy,
+        onExport = {
+            val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(System.currentTimeMillis())
+            exporter.launch("screen-time-$today.csv")
+        },
+        onImport = { importer.launch(arrayOf("*/*")) },
+    )
+}
+
+@Composable
+private fun ArchiveControls(summary: String, enabled: Boolean, onExport: () -> Unit, onImport: () -> Unit) {
     Text(summary, style = MaterialTheme.typography.bodyMedium)
     FlowRow(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(
-            enabled = !busy,
-            onClick = {
-                val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(System.currentTimeMillis())
-                exporter.launch("screen-time-$today.csv")
-            },
-            shape = MaterialTheme.shapes.medium,
-        ) { Text(tr("Ekspor CSV", "Export CSV")) }
-        OutlinedButton(enabled = !busy, onClick = { importer.launch(arrayOf("*/*")) }, shape = MaterialTheme.shapes.medium) {
+        OutlinedButton(enabled = enabled, onClick = onExport, shape = MaterialTheme.shapes.medium) {
+            Text(tr("Ekspor CSV", "Export CSV"))
+        }
+        OutlinedButton(enabled = enabled, onClick = onImport, shape = MaterialTheme.shapes.medium) {
             Text(tr("Impor CSV", "Import CSV"))
         }
     }

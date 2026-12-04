@@ -34,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -49,10 +48,13 @@ import vinz.studio.autolockdevice.i18n.tr
 import vinz.studio.autolockdevice.lock.LockState
 import vinz.studio.autolockdevice.schedule.Schedule
 import vinz.studio.autolockdevice.schedule.Scheduler
+import vinz.studio.autolockdevice.ui.PreviewSurface
 import vinz.studio.autolockdevice.ui.ScreenColumn
 import vinz.studio.autolockdevice.ui.ScreenHeading
+import vinz.studio.autolockdevice.ui.ScreenPreviews
 import vinz.studio.autolockdevice.ui.SectionHeading
 import vinz.studio.autolockdevice.ui.clockAt
+import vinz.studio.autolockdevice.ui.deviceContext
 import vinz.studio.autolockdevice.ui.formatMinutes
 
 // Monday-first Calendar.DAY_OF_WEEK values with short names in the app language ("Sen" / "Mon").
@@ -82,25 +84,27 @@ fun durationMinutes(s: Schedule) = ((s.end - s.start + 1440) % 1440).toLong()
 
 @Composable
 fun ScheduleScreen(resumeTick: Int) {
-    val ctx = LocalContext.current
+    val ctx = deviceContext()
     // Re-read on resume: a pending change may have just been applied.
-    var list by remember(resumeTick) { mutableStateOf(LockState.schedules(ctx)) }
-    var pending by remember(resumeTick) { mutableStateOf(LockState.pendingSchedules(ctx)) }
+    var list by remember(ctx, resumeTick) {
+        mutableStateOf(ctx?.let(LockState::schedules) ?: listOf(Schedule(22 * 60, 6 * 60, WEEKDAYS)))
+    }
+    var pending by remember(ctx, resumeTick) { mutableStateOf(ctx?.let(LockState::pendingSchedules)) }
     var delayConfirm by remember { mutableStateOf<List<Schedule>?>(null) }
     var editing by remember { mutableStateOf<Int?>(null) } // index into list, -1 = new
     var confirmStrict by remember { mutableStateOf<List<Schedule>?>(null) }
-    val exact = remember(resumeTick) { Scheduler.canExact(ctx) }
+    val exact = remember(ctx, resumeTick) { ctx?.let(Scheduler::canExact) ?: true }
     val now = remember(resumeTick, list) { System.currentTimeMillis() }
 
     fun commit(newList: List<Schedule>) {
         list = newList
-        LockState.setSchedules(ctx, newList) // locks immediately if a window is running
+        ctx?.let { LockState.setSchedules(it, newList) } // locks immediately if a window is running
     }
 
     fun commitStrict(newList: List<Schedule>) {
         // A stricter change is built on the current list, so it replaces any pending loosening.
         if (pending != null) {
-            LockState.clearPendingSchedules(ctx)
+            ctx?.let(LockState::clearPendingSchedules)
             pending = null
         }
         commit(newList)
@@ -128,7 +132,10 @@ fun ScheduleScreen(resumeTick: Int) {
         Spacer(Modifier.height(24.dp))
         SectionHeading(tr("Jam lock", "Lock times"))
         pending?.let { (_, at) ->
-            PendingBanner(tr("Perubahan jadwal", "Schedule change"), at) { LockState.clearPendingSchedules(ctx); pending = null }
+            PendingBanner(tr("Perubahan jadwal", "Schedule change"), at) {
+                ctx?.let(LockState::clearPendingSchedules)
+                pending = null
+            }
         }
 
         Scheduler.nextStart(list, now)?.let { next ->
@@ -139,7 +146,7 @@ fun ScheduleScreen(resumeTick: Int) {
             )
         }
 
-        if (!exact && list.any { it.enabled }) {
+        if (ctx != null && !exact && list.any { it.enabled }) {
             Spacer(Modifier.height(16.dp))
             Card(
                 Modifier.fillMaxWidth(),
@@ -233,7 +240,7 @@ fun ScheduleScreen(resumeTick: Int) {
             onDismiss = { delayConfirm = null },
             onConfirm = {
                 val at = System.currentTimeMillis() + Commitment.DELAY
-                LockState.setPendingSchedules(ctx, newList, at)
+                ctx?.let { LockState.setPendingSchedules(it, newList, at) }
                 pending = newList to at
                 delayConfirm = null
             },
@@ -241,7 +248,7 @@ fun ScheduleScreen(resumeTick: Int) {
     }
 
     confirmStrict?.let { newList ->
-        val end = Scheduler.activeEnd(newList, System.currentTimeMillis())?.takeIf { it > LockState.endAt(ctx) }
+        val end = Scheduler.activeEnd(newList, System.currentTimeMillis())?.takeIf { it > (ctx?.let(LockState::endAt) ?: 0) }
         AlertDialog(
             onDismissRequest = { confirmStrict = null },
             title = { Text(tr("Aktifkan jadwal?", "Turn on schedule?")) },
@@ -263,4 +270,10 @@ fun ScheduleScreen(resumeTick: Int) {
             dismissButton = { TextButton(onClick = { confirmStrict = null }) { Text(tr("Batal", "Cancel")) } },
         )
     }
+}
+
+@ScreenPreviews
+@Composable
+private fun ScheduleScreenPreview() {
+    PreviewSurface { ScheduleScreen(resumeTick = 0) }
 }

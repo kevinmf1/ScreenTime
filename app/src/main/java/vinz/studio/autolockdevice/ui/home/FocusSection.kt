@@ -31,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -40,22 +39,26 @@ import vinz.studio.autolockdevice.lock.LockState
 import vinz.studio.autolockdevice.schedule.Pomodoro
 import vinz.studio.autolockdevice.schedule.Scheduler
 import vinz.studio.autolockdevice.ui.ChoiceChip
+import vinz.studio.autolockdevice.ui.PreviewSurface
+import vinz.studio.autolockdevice.ui.ScreenColumn
+import vinz.studio.autolockdevice.ui.ScreenPreviews
 import vinz.studio.autolockdevice.ui.SectionHeading
 import vinz.studio.autolockdevice.ui.clockAt
+import vinz.studio.autolockdevice.ui.deviceContext
 import vinz.studio.autolockdevice.ui.formatMinutes
 
 /** Focus mode: repeated locks with breaks in between. Like "Lock now", a started session can't be cancelled. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FocusSection(resumeTick: Int, enabled: Boolean) {
-    val ctx = LocalContext.current
-    var session by remember(resumeTick) { mutableStateOf(LockState.pomodoro(ctx)) }
+    val ctx = deviceContext()
+    var session by remember(ctx, resumeTick) { mutableStateOf(ctx?.let(LockState::pomodoro)) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var focus by rememberSaveable { mutableIntStateOf(25) }
     var pause by rememberSaveable { mutableIntStateOf(5) }
     var cycles by rememberSaveable { mutableIntStateOf(4) }
     var confirm by remember { mutableStateOf(false) }
-    val exact = remember(resumeTick) { Scheduler.canExact(ctx) }
+    val exact = remember(ctx, resumeTick) { ctx?.let(Scheduler::canExact) ?: true }
     val running = session?.takeIf { it.isRunning(now) }
 
     // Breaks are when the user actually sees this screen; keep "next block at" fresh.
@@ -158,10 +161,22 @@ fun FocusSection(resumeTick: Int, enabled: Boolean) {
         confirmButton = {
             Button(onClick = {
                 confirm = false
-                LockState.startPomodoro(ctx, focus, pause, cycles)
-                session = LockState.pomodoro(ctx)
+                session = if (ctx != null) {
+                    LockState.startPomodoro(ctx, focus, pause, cycles)
+                    LockState.pomodoro(ctx)
+                } else {
+                    Pomodoro(System.currentTimeMillis() - focus * 60_000L, focus, pause, cycles)
+                }
             }, shape = MaterialTheme.shapes.medium) { Text(tr("Mulai", "Start")) }
         },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text(tr("Batal", "Cancel")) } },
     )
+}
+
+@ScreenPreviews
+@Composable
+private fun FocusSectionPreview() {
+    PreviewSurface {
+        ScreenColumn { FocusSection(resumeTick = 0, enabled = true) }
+    }
 }

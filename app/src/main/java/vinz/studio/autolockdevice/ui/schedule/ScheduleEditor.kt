@@ -29,6 +29,9 @@ import androidx.compose.ui.unit.dp
 import vinz.studio.autolockdevice.i18n.tr
 import vinz.studio.autolockdevice.schedule.Schedule
 import vinz.studio.autolockdevice.ui.ChoiceChip
+import vinz.studio.autolockdevice.ui.PreviewSurface
+import vinz.studio.autolockdevice.ui.ScreenColumn
+import vinz.studio.autolockdevice.ui.ScreenPreviews
 import vinz.studio.autolockdevice.ui.formatMinutes
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -85,6 +88,28 @@ fun ScheduleEditor(initial: Schedule, onDismiss: () -> Unit, onSave: (Schedule) 
             initial = if (isStart) start else end,
             onDismiss = { picking = null },
             onPick = { m -> if (isStart) start = m else end = m; picking = null },
+        )
+    }
+}
+
+@ScreenPreviews
+@Composable
+private fun ScheduleEditorPreview() {
+    var schedule by remember { mutableStateOf(Schedule(22 * 60, 6 * 60, Schedule.EVERY_DAY)) }
+    var editing by remember { mutableStateOf(true) }
+    PreviewSurface {
+        ScreenColumn {
+            Button(onClick = { editing = true }, shape = MaterialTheme.shapes.medium) {
+                Text(tr("Edit jadwal", "Edit schedule"))
+            }
+        }
+        if (editing) ScheduleEditor(
+            initial = schedule,
+            onDismiss = { editing = false },
+            onSave = {
+                schedule = it
+                editing = false
+            },
         )
     }
 }

@@ -35,32 +35,48 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import vinz.studio.autolockdevice.commitment.Commitment
 import vinz.studio.autolockdevice.device.Brand
+import vinz.studio.autolockdevice.device.Perm
 import vinz.studio.autolockdevice.device.permissions
 import vinz.studio.autolockdevice.device.vendorSteps
 import vinz.studio.autolockdevice.i18n.tr
 import vinz.studio.autolockdevice.lock.LockState
 import vinz.studio.autolockdevice.ui.ChoiceChip
+import vinz.studio.autolockdevice.ui.PreviewSurface
 import vinz.studio.autolockdevice.ui.ScreenColumn
 import vinz.studio.autolockdevice.ui.ScreenHeading
+import vinz.studio.autolockdevice.ui.ScreenPreviews
 import vinz.studio.autolockdevice.ui.SectionHeading
 import vinz.studio.autolockdevice.ui.ThemeMode
+import vinz.studio.autolockdevice.ui.deviceContext
 
 @Composable
 internal fun SettingsScreen(resumeTick: Int, themeMode: ThemeMode, onThemeChange: (ThemeMode) -> Unit) {
-    val ctx = LocalContext.current
+    val ctx = deviceContext()
     var refresh by remember { mutableIntStateOf(0) }
-    val perms = remember(resumeTick, refresh) { permissions(ctx) }
+    var sampleAdmin by remember { mutableStateOf(true) }
+    var sampleUsage by remember { mutableStateOf(false) }
+    val perms = remember(ctx, resumeTick, refresh, sampleAdmin, sampleUsage) {
+        ctx?.let(::permissions) ?: listOf(
+            Perm("Device Admin", tr("Diperlukan untuk mengunci HP.", "Required to lock the phone."), sampleAdmin, true) {
+                sampleAdmin = true
+            },
+            Perm(tr("Akses penggunaan", "Usage access"), tr("Untuk Statistik dan batas harian.", "For Statistics and the daily limit."), sampleUsage, false) {
+                sampleUsage = true
+            },
+        )
+    }
     val scope = rememberCoroutineScope()
-    var message by remember { mutableStateOf(LockState.message(ctx)) }
+    var message by remember(ctx) {
+        mutableStateOf(ctx?.let(LockState::message) ?: tr("Istirahat dulu dari HP.", "Take a break from your phone."))
+    }
     var confirmRemove by remember { mutableStateOf(false) }
-    var strict by remember(resumeTick) { mutableStateOf(LockState.strictMode(ctx)) }
+    var strict by remember(ctx, resumeTick) { mutableStateOf(ctx?.let(LockState::strictMode) ?: false) }
     val adminActive = perms.first().granted
 
     ScreenColumn {
@@ -117,9 +133,9 @@ internal fun SettingsScreen(resumeTick: Int, themeMode: ThemeMode, onThemeChange
             }
         }
 
-        val brand = remember { Brand.current() }
+        val brand = remember(ctx) { ctx?.let { Brand.current() } }
         val steps = remember { vendorSteps(brand) }
-        if (brand != null && steps.isNotEmpty()) {
+        if (ctx != null && brand != null && steps.isNotEmpty()) {
             LaunchedEffect(Unit) { LockState.setVendorSeen(ctx) }
             Section(tr("Khusus HP ${brand.label}", "${brand.label} phones only"))
             Text(
@@ -145,7 +161,10 @@ internal fun SettingsScreen(resumeTick: Int, themeMode: ThemeMode, onThemeChange
         Section(tr("Layar countdown", "Countdown screen"))
         OutlinedTextField(
             value = message,
-            onValueChange = { message = it.take(80); LockState.setMessage(ctx, message) },
+            onValueChange = {
+                message = it.take(80)
+                ctx?.let { LockState.setMessage(it, message) }
+            },
             label = { Text(tr("Pesan yang tampil saat terkunci", "Message shown while locked")) },
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.medium,
@@ -185,14 +204,25 @@ internal fun SettingsScreen(resumeTick: Int, themeMode: ThemeMode, onThemeChange
         confirmButton = {
             TextButton(onClick = {
                 confirmRemove = false
-                LockState.setAdminRequestAt(ctx, 0)
-                ctx.getSystemService(DevicePolicyManager::class.java).removeActiveAdmin(LockState.admin(ctx))
-                // removal is async; re-read status shortly after
-                scope.launch { delay(500); refresh++ }
+                if (ctx == null) {
+                    sampleAdmin = false
+                } else {
+                    LockState.setAdminRequestAt(ctx, 0)
+                    ctx.getSystemService(DevicePolicyManager::class.java).removeActiveAdmin(LockState.admin(ctx))
+                    // removal is async; re-read status shortly after
+                    scope.launch { delay(500); refresh++ }
+                }
             }) { Text(tr("Nonaktifkan", "Turn off")) }
         },
         dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text(tr("Batal", "Cancel")) } },
     )
+}
+
+@ScreenPreviews
+@Composable
+private fun SettingsScreenPreview() {
+    var mode by remember { mutableStateOf(ThemeMode.SYSTEM) }
+    PreviewSurface(mode) { SettingsScreen(0, mode, onThemeChange = { mode = it }) }
 }
 
 @Composable

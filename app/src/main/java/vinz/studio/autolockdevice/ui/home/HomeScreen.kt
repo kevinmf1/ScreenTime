@@ -44,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -59,19 +58,24 @@ import vinz.studio.autolockdevice.lock.LockState
 import vinz.studio.autolockdevice.ui.ChoiceChip
 import vinz.studio.autolockdevice.ui.Cornflower
 import vinz.studio.autolockdevice.ui.Midnight
+import vinz.studio.autolockdevice.ui.PreviewSurface
 import vinz.studio.autolockdevice.ui.ScreenColumn
 import vinz.studio.autolockdevice.ui.ScreenHeading
+import vinz.studio.autolockdevice.ui.ScreenPreviews
 import vinz.studio.autolockdevice.ui.Steel
 import vinz.studio.autolockdevice.ui.clockAt
+import vinz.studio.autolockdevice.ui.deviceContext
 import vinz.studio.autolockdevice.ui.formatMinutes
 
 private val PRESETS = listOf(5L, 10L, 15L, 30L, 60L, 120L)
 
 @Composable
 fun HomeScreen(resumeTick: Int, onSetup: () -> Unit) {
-    val ctx = LocalContext.current
-    val missing = remember(resumeTick) { permissions(ctx).filter { it.required && !it.granted } }
-    val brand = remember { Brand.current() }
+    val ctx = deviceContext()
+    val missing = remember(ctx, resumeTick) {
+        ctx?.let { permissions(it).filter { permission -> permission.required && !permission.granted } }.orEmpty()
+    }
+    val brand = remember(ctx) { ctx?.let { Brand.current() } }
     var minutes by rememberSaveable { mutableLongStateOf(10L) }
     var confirm by remember { mutableStateOf(false) }
 
@@ -120,7 +124,7 @@ fun HomeScreen(resumeTick: Int, onSetup: () -> Unit) {
                     ) { Text(tr("Buka pengaturan izin", "Open permission settings")) }
                 }
             }
-        } else if (brand != null && !LockState.vendorSeen(ctx)) {
+        } else if (ctx != null && brand != null && !LockState.vendorSeen(ctx)) {
             // Shown until the brand checklist has been opened once (its state can't be read).
             Spacer(Modifier.height(16.dp))
             Card(Modifier.fillMaxWidth()) {
@@ -139,12 +143,21 @@ fun HomeScreen(resumeTick: Int, onSetup: () -> Unit) {
         text = { Text(tr("Selama timer berjalan HP tidak bisa dipakai dan lock tidak bisa dibatalkan.", "While the timer runs the phone can't be used and the lock can't be cancelled.")) },
         confirmButton = {
             Button(
-                onClick = { confirm = false; LockState.start(ctx, minutes) },
+                onClick = {
+                    confirm = false
+                    ctx?.let { LockState.start(it, minutes) }
+                },
                 shape = MaterialTheme.shapes.medium,
             ) { Text(tr("Kunci", "Lock")) }
         },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text(tr("Batal", "Cancel")) } },
     )
+}
+
+@ScreenPreviews
+@Composable
+private fun HomeScreenPreview() {
+    PreviewSurface { HomeScreen(resumeTick = 0, onSetup = {}) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

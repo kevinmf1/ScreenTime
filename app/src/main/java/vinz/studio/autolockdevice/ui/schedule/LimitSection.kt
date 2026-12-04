@@ -25,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -35,7 +34,11 @@ import vinz.studio.autolockdevice.i18n.tr
 import vinz.studio.autolockdevice.limit.ScreenLimit
 import vinz.studio.autolockdevice.lock.LockState
 import vinz.studio.autolockdevice.ui.ChoiceChip
+import vinz.studio.autolockdevice.ui.PreviewSurface
+import vinz.studio.autolockdevice.ui.ScreenColumn
+import vinz.studio.autolockdevice.ui.ScreenPreviews
 import vinz.studio.autolockdevice.ui.SectionHeading
+import vinz.studio.autolockdevice.ui.deviceContext
 import vinz.studio.autolockdevice.ui.formatMinutes
 import vinz.studio.autolockdevice.ui.formatUsage
 import vinz.studio.autolockdevice.usage.Usage
@@ -47,20 +50,26 @@ private val LOCK_CHOICES = listOf(15, 30, 60, 120)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LimitSection(resumeTick: Int) {
-    val ctx = LocalContext.current
-    var cfg by remember(resumeTick) { mutableStateOf(LockState.limit(ctx)) }
-    var confirm by remember { mutableStateOf<LockState.Limit?>(null) }
-    var pending by remember(resumeTick) { mutableStateOf(LockState.pendingLimit(ctx)) }
-    var delayConfirm by remember { mutableStateOf<LockState.Limit?>(null) }
-    val access = remember(resumeTick) { Usage.hasAccess(ctx) }
-    val used = remember(resumeTick, cfg) {
-        if (access) ScreenLimit.usedToday(ctx) else 0L
+    val ctx = deviceContext()
+    var cfg by remember(ctx, resumeTick) {
+        mutableStateOf(ctx?.let(LockState::limit) ?: LockState.Limit(enabled = true, limitMinutes = 180, lockMinutes = 30))
     }
-    val lastLock = LockState.limitLastLockUsage(ctx, Usage.dayStart(System.currentTimeMillis()))
+    var confirm by remember { mutableStateOf<LockState.Limit?>(null) }
+    var pending by remember(ctx, resumeTick) { mutableStateOf(ctx?.let(LockState::pendingLimit)) }
+    var delayConfirm by remember { mutableStateOf<LockState.Limit?>(null) }
+    val access = remember(ctx, resumeTick) { ctx?.let(Usage::hasAccess) ?: true }
+    val used = remember(ctx, resumeTick, cfg) {
+        when {
+            ctx == null -> 85 * 60_000L
+            access -> ScreenLimit.usedToday(ctx)
+            else -> 0L
+        }
+    }
+    val lastLock = ctx?.let { LockState.limitLastLockUsage(it, Usage.dayStart(System.currentTimeMillis())) } ?: -1L
 
     fun apply(n: LockState.Limit) {
         cfg = n
-        LockState.setLimit(ctx, n) // locks right away if today's use is already over
+        ctx?.let { LockState.setLimit(it, n) } // locks right away if today's use is already over
     }
     // Turning it on (or lowering it) below today's usage would lock instantly: ask first.
     fun update(n: LockState.Limit) {
@@ -97,9 +106,12 @@ fun LimitSection(resumeTick: Int) {
                 PendingBanner(
                     if (!p.enabled) tr("Mematikan batas", "Turning off the limit") else tr("Batas ${formatMinutes(p.limitMinutes.toLong())}, kunci ${formatMinutes(p.lockMinutes.toLong())}", "Limit ${formatMinutes(p.limitMinutes.toLong())}, lock ${formatMinutes(p.lockMinutes.toLong())}"),
                     at,
-                ) { LockState.clearPendingLimit(ctx); pending = null }
+                ) {
+                    ctx?.let(LockState::clearPendingLimit)
+                    pending = null
+                }
             }
-            if (cfg.enabled && !access) {
+            if (cfg.enabled && ctx != null && !access) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     tr("Butuh izin akses penggunaan supaya batas bisa dihitung.", "Usage access is needed to measure the limit."),
@@ -148,7 +160,7 @@ fun LimitSection(resumeTick: Int) {
             onDismiss = { delayConfirm = null },
             onConfirm = {
                 val at = System.currentTimeMillis() + Commitment.DELAY
-                LockState.setPendingLimit(ctx, n, at)
+                ctx?.let { LockState.setPendingLimit(it, n, at) }
                 pending = n to at
                 delayConfirm = null
             },
@@ -156,7 +168,7 @@ fun LimitSection(resumeTick: Int) {
     }
 
     confirm?.let { n ->
-        val over = access && used >= ScreenLimit.threshold(n.limitMinutes, lastLock) && !LockState.isLocked(ctx)
+        val over = access && used >= ScreenLimit.threshold(n.limitMinutes, lastLock) && ctx?.let(LockState::isLocked) != true
         AlertDialog(
             onDismissRequest = { confirm = null },
             title = { Text(if (cfg.enabled) tr("Perketat batas?", "Tighten the limit?") else tr("Aktifkan batas?", "Turn on the limit?")) },
@@ -172,7 +184,7 @@ fun LimitSection(resumeTick: Int) {
                     onClick = {
                         confirm = null
                         if (pending != null) { // stricter change replaces any pending loosening
-                            LockState.clearPendingLimit(ctx)
+                            ctx?.let(LockState::clearPendingLimit)
                             pending = null
                         }
                         apply(n)
@@ -182,5 +194,13 @@ fun LimitSection(resumeTick: Int) {
             },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text(tr("Batal", "Cancel")) } },
         )
+    }
+}
+
+@ScreenPreviews
+@Composable
+private fun LimitSectionPreview() {
+    PreviewSurface {
+        ScreenColumn { LimitSection(resumeTick = 0) }
     }
 }
