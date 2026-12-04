@@ -38,6 +38,8 @@ object LockState {
 
     data class Session(val startAt: Long, val minutes: Long)
 
+    const val HISTORY_MAX = 100
+
     fun history(c: Context) = decode(prefs(c).getString("history", "")!!)
 
     fun start(c: Context, minutes: Long) = startUntil(c, System.currentTimeMillis() + minutes * 60_000)
@@ -45,7 +47,7 @@ object LockState {
     fun startUntil(c: Context, endAt: Long) {
         val now = System.currentTimeMillis()
         val minutes = (endAt - now + 59_999) / 60_000
-        val history = (history(c) + Session(now, minutes)).takeLast(100)
+        val history = (history(c) + Session(now, minutes)).takeLast(HISTORY_MAX)
         prefs(c).edit()
             .putLong("endAt", endAt)
             .putLong("total", endAt - now)

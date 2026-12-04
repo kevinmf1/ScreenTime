@@ -14,8 +14,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -29,6 +34,8 @@ import vinz.studio.autolockdevice.lock.LockState
 import vinz.studio.autolockdevice.ui.formatMinutes
 import vinz.studio.autolockdevice.usage.Usage
 
+private const val COLLAPSED = 10
+
 /** Lock history, embedded at the bottom of the Statistik tab (which owns the scrolling). */
 @Composable
 fun LockHistorySection(resumeTick: Int) {
@@ -36,24 +43,35 @@ fun LockHistorySection(resumeTick: Int) {
     val history = remember(resumeTick) { LockState.history(ctx).reversed() }
     val weekAgo = System.currentTimeMillis() - 7 * 24 * 3_600_000L
     val dateFmt = remember { SimpleDateFormat("EEE, d MMM yyyy · HH:mm", appLocale) }
+    var showAll by rememberSaveable { mutableStateOf(false) }
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Stat(tr("Sesi", "Sessions"), "${history.size}", Modifier.weight(1f))
         Stat("Total", formatMinutes(history.sumOf { it.minutes }), Modifier.weight(1f))
         Stat(tr("7 hari", "7 days"), formatMinutes(history.filter { it.startAt > weekAgo }.sumOf { it.minutes }), Modifier.weight(1f))
     }
+    // LockState keeps only the latest sessions, so these totals cover that window, not all time.
+    Text(
+        tr("Sesi & total dari ${LockState.HISTORY_MAX} sesi terakhir.", "Sessions & total cover the last ${LockState.HISTORY_MAX} sessions."),
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
     Spacer(Modifier.height(12.dp))
     WeeklyLockChart(history)
     Spacer(Modifier.height(8.dp))
     if (history.isEmpty()) {
         Text(tr("Belum ada sesi lock.", "No lock sessions yet."), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    history.forEach { s ->
+    (if (showAll) history else history.take(COLLAPSED)).forEach { s ->
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(dateFmt.format(Date(s.startAt)), Modifier.weight(1f))
             Text(formatMinutes(s.minutes), fontWeight = FontWeight.Bold)
         }
         HorizontalDivider()
+    }
+    if (history.size > COLLAPSED) {
+        TextButton(onClick = { showAll = !showAll }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (showAll) tr("Tampilkan lebih sedikit", "Show less") else tr("Lihat semua (${history.size})", "See all (${history.size})"))
+        }
     }
 }
 
